@@ -540,3 +540,18 @@ A dashboard built with this skill is not done when `upsert` returns an id. Follo
 every widget field binding tested, a draft deploy first, each widget's shown value checked
 against an independent query on the source, an independent re-check, recorded evidence, then
 publish with a rollback note. Detail tables count: test every column a table widget shows.
+
+### Known pitfalls in Genesis (learned 2026-12-04)
+
+Each line maps to a generic check (C1-C9) in `release-quality-gate`.
+
+| Pitfall | Rule |
+|---|---|
+| `upsert_aibi_dashboard` writes `table` widgets as spec version 1 with every column typed as text; Databricks shows "Invalid widget definition is imported" (defect CLI-3445). | C4, C6: after any deploy, read the dashboard back with `get_aibi_dashboard` or `GET /api/2.0/lakeview/dashboards/<id>` and check every widget's `widgetType` and `version` against the Widget Index above (`table` = 2). |
+| The same tool can drop every widget and still report success (CLI-3445). | C5: compare the read-back widget count and names with the ACCEPTANCE inventory; never trust `success`. |
+| `upsert_aibi_dashboard` takes each dataset's SQL as one `sql` string; the Lakeview API and this skill's JSON take `queryLines`. | C3, C4: send the tested `serialized_dashboard` unchanged through the Lakeview REST API (Databricks SDK `api_client.do("PATCH", ...)` in a serverless notebook) when the tool cannot pass it through, then diff what was stored. |
+| `queryLines` and `multilineTextboxSpec.lines` are joined with no separator ("business unitSource:"). | C3: end every element with `\n` or a space; use a separate text widget per sentence block. |
+| Dataset `parameters` without `displayName` are rejected. | C2: every parameter has `keyword`, `displayName`, `dataType` and, for multi-select, `complexType` and `defaultSelection`. |
+| `counter` values render compact (25.46M) unless the encoding sets a format. | C7: set `format` on every counter and numeric table column (`abbreviation: none`, `decimalPlaces: {type: exact, places: N}`, `hideGroupSeparator: false`) and check the deployed format, not only the value. |
+| The connection's token lacked the `dashboards` scope; found only at create time. | C1: before building, run `get_aibi_dashboard` on any existing dashboard (or `GET /api/2.0/lakeview/dashboards?page_size=1`) with the deploy connection. |
+| An agent cannot see the rendered page. | C9: a person opens every page of the draft and records what each widget shows before publish. |
