@@ -510,3 +510,48 @@ If the range is very small relative to the scale (e.g., 83-89% on a 0-100 scale)
 - **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** - for querying the underlying data and system tables
 - **[databricks-pipelines](../databricks-pipelines/SKILL.md)** - for building the data pipelines that feed dashboards
 - **[databricks-jobs](../databricks-jobs/SKILL.md)** - for scheduling dashboard data refreshes
+
+
+---
+
+## Genesis changes (not from Databricks)
+
+> This section was added by Genesis on 2026-12-04 and is not part of the Databricks text
+> above. See `GENESIS_CHANGES.md`, `LICENSE` and `NOTICE` in this folder.
+
+### Tool mapping: the CLI commands this skill names, and what to call in Genesis
+
+Genesis has no Databricks CLI. Use these instead:
+
+| Skill says | In Genesis |
+|---|---|
+| `databricks warehouses list` | `databricks_action(action="list_warehouses")` |
+| `aitools tools query`, test a dataset query | `_query_database(connection_id=...)`, run against the dashboard's own warehouse |
+| `aitools tools discover-schema` | `_get_full_table_details`, `_discover_source_objects(action="get_columns")`, or `DESCRIBE TABLE` |
+| `databricks lakeview create` / `update` | `databricks_action(action="upsert_aibi_dashboard")` |
+| `databricks lakeview get` | `databricks_action(action="get_aibi_dashboard")` (returns each dataset's SQL and widget names) |
+| `databricks lakeview publish` | `databricks_action(action="publish_aibi_dashboard")`, only after the release gate below |
+| `databricks lakeview trash` | ask the person first; never trash a dashboard you were not asked to replace |
+
+### Release gate
+
+A dashboard built with this skill is not done when `upsert` returns an id. Follow the
+`release-quality-gate` skill: written acceptance criteria per widget, every dataset query and
+every widget field binding tested, a draft deploy first, each widget's shown value checked
+against an independent query on the source, an independent re-check, recorded evidence, then
+publish with a rollback note. Detail tables count: test every column a table widget shows.
+
+### Known pitfalls in Genesis (learned 2026-12-04)
+
+Each line maps to a generic check (C1-C9) in `release-quality-gate`.
+
+| Pitfall | Rule |
+|---|---|
+| `upsert_aibi_dashboard` writes `table` widgets as spec version 1 with every column typed as text; Databricks shows "Invalid widget definition is imported" (defect CLI-3445). | C4, C6: after any deploy, read the dashboard back with `get_aibi_dashboard` or `GET /api/2.0/lakeview/dashboards/<id>` and check every widget's `widgetType` and `version` against the Widget Index above (`table` = 2). |
+| The same tool can drop every widget and still report success (CLI-3445). | C5: compare the read-back widget count and names with the ACCEPTANCE inventory; never trust `success`. |
+| `upsert_aibi_dashboard` takes each dataset's SQL as one `sql` string; the Lakeview API and this skill's JSON take `queryLines`. | C3, C4: send the tested `serialized_dashboard` unchanged through the Lakeview REST API (Databricks SDK `api_client.do("PATCH", ...)` in a serverless notebook) when the tool cannot pass it through, then diff what was stored. |
+| `queryLines` and `multilineTextboxSpec.lines` are joined with no separator ("business unitSource:"). | C3: end every element with `\n` or a space; use a separate text widget per sentence block. |
+| Dataset `parameters` without `displayName` are rejected. | C2: every parameter has `keyword`, `displayName`, `dataType` and, for multi-select, `complexType` and `defaultSelection`. |
+| `counter` values render compact (25.46M) unless the encoding sets a format. | C7: set `format` on every counter and numeric table column (`abbreviation: none`, `decimalPlaces: {type: exact, places: N}`, `hideGroupSeparator: false`) and check the deployed format, not only the value. |
+| The connection's token lacked the `dashboards` scope; found only at create time. | C1: before building, run `get_aibi_dashboard` on any existing dashboard (or `GET /api/2.0/lakeview/dashboards?page_size=1`) with the deploy connection. |
+| An agent cannot see the rendered page. | C9: a person opens every page of the draft and records what each widget shows before publish. |
