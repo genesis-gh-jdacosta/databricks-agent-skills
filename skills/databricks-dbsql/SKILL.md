@@ -302,3 +302,23 @@ Load these for detailed syntax, full parameter lists, and advanced patterns:
 - **Define PK/FK constraints** on dimensional models for query optimization
 - **Use `COLLATE UTF8_LCASE`** for user-facing string columns that need case-insensitive search
 - **Test SQL via CLI** (`databricks experimental aitools tools query`) or notebooks before deploying. If `--warehouse` is rejected on your CLI version, set `DATABRICKS_WAREHOUSE_ID` in the environment instead.
+
+
+---
+
+## Genesis changes (not from Databricks)
+
+> This section was added by Genesis on 2026-12-04 and is not part of the Databricks text
+> above. See `GENESIS_CHANGES.md`, `LICENSE` and `NOTICE` in this folder.
+
+### Tool mapping: the CLI commands this skill names, and what to call in Genesis
+
+Genesis has no Databricks CLI. Use these instead:
+
+| Skill says | In Genesis |
+|---|---|
+| `aitools tools query` (test SQL, reads) | `_query_database(connection_id=...)` |
+| DDL / DML, `CREATE MATERIALIZED VIEW`, `CALL`, scripting blocks | `databricks_action(action="run_sql_statement")` (one statement per call; Action Review applies to writes) |
+| several statements in order | `databricks_action(action="run_sql_batch")` |
+| syntax check without running | `_validate_sql(dialect="databricks")` |
+| pick or list warehouses | `databricks_action(action="list_warehouses" / "select_warehouse")` |
