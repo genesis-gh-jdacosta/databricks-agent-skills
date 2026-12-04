@@ -510,3 +510,33 @@ If the range is very small relative to the scale (e.g., 83-89% on a 0-100 scale)
 - **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** - for querying the underlying data and system tables
 - **[databricks-pipelines](../databricks-pipelines/SKILL.md)** - for building the data pipelines that feed dashboards
 - **[databricks-jobs](../databricks-jobs/SKILL.md)** - for scheduling dashboard data refreshes
+
+
+---
+
+## Genesis changes (not from Databricks)
+
+> This section was added by Genesis on 2026-12-04 and is not part of the Databricks text
+> above. See `GENESIS_CHANGES.md`, `LICENSE` and `NOTICE` in this folder.
+
+### Tool mapping: the CLI commands this skill names, and what to call in Genesis
+
+Genesis has no Databricks CLI. Use these instead:
+
+| Skill says | In Genesis |
+|---|---|
+| `databricks warehouses list` | `databricks_action(action="list_warehouses")` |
+| `aitools tools query`, test a dataset query | `_query_database(connection_id=...)`, run against the dashboard's own warehouse |
+| `aitools tools discover-schema` | `_get_full_table_details`, `_discover_source_objects(action="get_columns")`, or `DESCRIBE TABLE` |
+| `databricks lakeview create` / `update` | `databricks_action(action="upsert_aibi_dashboard")` |
+| `databricks lakeview get` | `databricks_action(action="get_aibi_dashboard")` (returns each dataset's SQL and widget names) |
+| `databricks lakeview publish` | `databricks_action(action="publish_aibi_dashboard")`, only after the release gate below |
+| `databricks lakeview trash` | ask the person first; never trash a dashboard you were not asked to replace |
+
+### Release gate
+
+A dashboard built with this skill is not done when `upsert` returns an id. Follow the
+`release-quality-gate` skill: written acceptance criteria per widget, every dataset query and
+every widget field binding tested, a draft deploy first, each widget's shown value checked
+against an independent query on the source, an independent re-check, recorded evidence, then
+publish with a rollback note. Detail tables count: test every column a table widget shows.
