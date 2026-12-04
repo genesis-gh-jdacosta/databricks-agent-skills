@@ -246,3 +246,25 @@ These governance areas are intentionally **out of scope for v0.3.0** and planned
 - [Unity Catalog System Tables](https://docs.databricks.com/administration-guide/system-tables/)
 - [Audit Log Reference](https://docs.databricks.com/administration-guide/account-settings/audit-logs.html)
 - [Manage External Locations and Storage Credentials](https://docs.databricks.com/connect/unity-catalog/index.html)
+
+
+---
+
+## Genesis changes (not from Databricks)
+
+> This section was added by Genesis on 2026-12-04 and is not part of the Databricks text
+> above. See `GENESIS_CHANGES.md`, `LICENSE` and `NOTICE` in this folder.
+
+### Tool mapping: the CLI commands this skill names, and what to call in Genesis
+
+Genesis has no Databricks CLI. Use these instead:
+
+| Skill says | In Genesis |
+|---|---|
+| `aitools tools query`, SDK `execute_statement` (reads) | `_query_database(connection_id=...)` |
+| DDL, `GRANT` / `REVOKE` as SQL | `databricks_action(action="run_sql_statement")`; for grants prefer `grant_uc_access` / `grant_uc_table_select` (Action Review applies) |
+| check privileges before a write | `databricks_action(action="preflight_uc_permissions")` |
+| `databricks catalogs create` | `databricks_action(action="create_catalog")` |
+| `databricks volumes create` | `databricks_action(action="ensure_uc_volume")` |
+| `databricks fs ls` / `cp` on `/Volumes/` | `databricks_action(action="list_files" / "upload_file" / "download_file")` |
+| comments, tags | `databricks_action(action="apply_uc_comments" / "apply_uc_tags")` |
