@@ -407,3 +407,31 @@ uv run pytest
 - [Declarative Automation Bundles](https://docs.databricks.com/dev-tools/bundles/)
 - [Jobs API Reference](https://docs.databricks.com/api/workspace/jobs)
 - [Bundle Examples Repository](https://github.com/databricks/bundle-examples)
+
+
+---
+
+## Genesis changes (not from Databricks)
+
+> This section was added by Genesis on 2026-12-04 and is not part of the Databricks text
+> above. See `GENESIS_CHANGES.md`, `LICENSE` and `NOTICE` in this folder.
+
+### Tool mapping: the CLI and SDK calls this skill names, and what to call in Genesis
+
+Genesis has no Databricks CLI. Use these instead:
+
+| Skill says | In Genesis |
+|---|---|
+| `databricks jobs create` / `w.jobs.create` | `databricks_action(action="create_job")` |
+| `jobs get` / `list` / `update` / `delete` | `databricks_action(action="get_job" / "list_jobs" / "update_job" / "delete_job")` |
+| `jobs run-now` | `databricks_action(action="run_job")`, then `check_run_status` / `get_run_evidence` |
+| `jobs cancel-run`, repair | `databricks_action(action="cancel_run" / "repair_run")` |
+| `bundle validate` / `deploy` / `run` | `databricks_action(action="dab_validate" / "dab_deploy" / "dab_run")` with the bundle in a git repo |
+| job permissions | `databricks_action(action="get_permissions" / "update_permissions")` |
+
+### Release gate
+
+Before a job built with this skill runs on its production schedule, follow the
+`release-quality-gate` skill: each task run alone first, a triggered run of the deployed job
+checked end to end against the source, an independent re-check, recorded evidence, then
+schedule or publish with a rollback note.
